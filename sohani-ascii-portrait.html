@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>সোহানী — Animated ASCII Portrait</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #171b2e 0%, #090a0f 70%);
+      color: #f3f4f6;
+      font-family: "Hind Siliguri", "Noto Sans Bengali", ui-monospace, SFMono-Regular, Menlo, monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 14px;
+      overflow-x: hidden;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 560px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      backdrop-filter: blur(8px);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .controls label,
+    .controls button {
+      background: #1e2438;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .controls button:hover,
+    .controls label:hover {
+      background: #2b334f;
+    }
+
+    .controls button:active {
+      transform: scale(0.97);
+    }
+
+    .controls input[type="file"] {
+      display: none;
+    }
+
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.6);
+      padding: 6px 10px;
+      border-radius: 10px;
+    }
+
+    .music-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+
+    .music-title {
+      font-size: 12px;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    audio {
+      width: 100%;
+      height: 36px;
+    }
+
+    .screen {
+      position: relative;
+      background: #05060a;
+      border-radius: 18px;
+      padding: 14px 14px 18px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      max-width: 100%;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      touch-action: none;
+    }
+
+    /* ছবির নিচে "সোহানী" নাম ভেসে ওঠার স্টাইল */
+    .name-reveal {
+      margin-top: 14px;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(14px) scale(0.95);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+      pointer-events: none;
+    }
+
+    .name-reveal.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .name-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 24px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.18), rgba(168, 85, 247, 0.18));
+      border: 1px solid rgba(244, 114, 182, 0.45);
+      box-shadow: 0 0 24px rgba(244, 63, 94, 0.35);
+      animation: floatGlow 2.8s ease-in-out infinite;
+    }
+
+    .name-text {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, #ff7eb3, #fbcfe8, #c084fc, #ff7eb3);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmerText 3.2s linear infinite;
+    }
+
+    .name-heart {
+      font-size: 22px;
+      animation: heartBeat 1.4s ease-in-out infinite;
+    }
+
+    @keyframes floatGlow {
+      0%, 100% {
+        transform: translateY(0px);
+        box-shadow: 0 0 20px rgba(244, 63, 94, 0.3);
+      }
+      50% {
+        transform: translateY(-4px);
+        box-shadow: 0 0 32px rgba(244, 63, 94, 0.6);
+      }
+    }
+
+    @keyframes shimmerText {
+      0% { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+
+    @keyframes heartBeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.22); }
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #94a3b8;
+      text-align: center;
+      max-width: 540px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <div class="controls">
+      <label for="imageInput">📷 ছবি বেছে নাও</label>
+      <input type="file" id="imageInput" accept="image/*" />
+
+      <label for="audioInput">🎵 গান বেছে নাও</label>
+      <input type="file" id="audioInput" accept="audio/*" />
+
+      <button id="toggleColorBtn">🎨 রঙিন / সাদা-কালো</button>
+      <button id="toggleWaveBtn">🌊 মোশন অন/অফ</button>
+
+      <div class="range-wrap">
+        <span>ঘনত্ব:</span>
+        <input type="range" id="densityRange" min="6" max="16" value="9" />
+      </div>
+    </div>
+
+    <div class="music-bar">
+      <div class="music-title" id="songLabel">গান: ডিফল্ট (song.mp3) — অথবা ওপরের বাটন থেকে গান সিলেক্ট করো</div>
+      <audio id="audioPlayer" controls preload="metadata">
+        <source src="song.mp3" type="audio/mpeg" />
+      </audio>
+    </div>
+  </div>
+
+  <div class="screen">
+    <canvas id="asciiCanvas"></canvas>
+
+    <!-- ছবি তৈরি হলেই নিচে "সোহানী" নাম ভেসে উঠবে -->
+    <div class="name-reveal" id="nameReveal">
+      <div class="name-badge">
+        <span class="name-heart">💖</span>
+        <span class="name-text">সোহানী</span>
+        <span class="name-heart">✨</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint">
+    ছবির ওপর মাউস নাড়াও বা মোবাইলে আঙুল সরাও—অক্ষরগুলো ঢেউয়ের মতো নড়ে উঠবে, আর নিচে সোহানীর নাম জ্বলজ্বল করবে।
+  </div>
+
+  <script>
+    const DEFAULT_IMAGE_SRC = "photo.jpg";
+    const CHARS = "@#%S?*+;:,. ";
+
+    const canvas = document.getElementById("asciiCanvas");
+    const ctx = canvas.getContext("2d");
+    const sampleCanvas = document.createElement("canvas");
+    const sampleCtx = sampleCanvas.getContext("2d", { willReadFrequently: true });
+
+    const imageInput = document.getElementById("imageInput");
+    const audioInput = document.getElementById("audioInput");
+    const audioPlayer = document.getElementById("audioPlayer");
+    const songLabel = document.getElementById("songLabel");
+    const toggleColorBtn = document.getElementById("toggleColorBtn");
+    const toggleWaveBtn = document.getElementById("toggleWaveBtn");
+    const densityRange = document.getElementById("densityRange");
+    const nameReveal = document.getElementById("nameReveal");
+
+    let useColor = true;
+    let motionEnabled = true;
+    let cellSize = parseInt(densityRange.value, 10);
+
+    let cols = 0;
+    let rows = 0;
+    let pixelData = null;
+    let pointer = { x: -9999, y: -9999, active: false };
+    let time = 0;
+
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+
+    function loadSource(src) {
+      img.onload = () => prepareGrid();
+      img.onerror = () => drawFallbackMessage();
+      img.src = src;
+    }
+
+    function drawFallbackMessage() {
+      canvas.width = 480;
+      canvas.height = 300;
+      ctx.fillStyle = "#05060a";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("একই ফোল্ডারে 'photo.jpg' রাখো অথবা", canvas.width / 2, 138);
+      ctx.fillText("উপরের '📷 ছবি বেছে নাও' বাটনে চাপ দাও", canvas.width / 2, 166);
+      nameReveal.classList.remove("visible");
+    }
+
+    function prepareGrid() {
+      const maxWidth = Math.min(window.innerWidth - 64, 540);
+      const aspect = img.naturalHeight / img.naturalWidth || 1.25;
+      const targetWidth = Math.max(260, Math.floor(maxWidth));
+      const targetHeight = Math.floor(targetWidth * aspect);
+
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+
+      cols = Math.max(30, Math.floor(targetWidth / cellSize));
+      rows = Math.max(30, Math.floor(targetHeight / cellSize));
+
+      sampleCanvas.width = cols;
+      sampleCanvas.height = rows;
+      sampleCtx.clearRect(0, 0, cols, rows);
+      sampleCtx.drawImage(img, 0, 0, cols, rows);
+      pixelData = sampleCtx.getImageData(0, 0, cols, rows).data;
+
+      // ছবি তৈরি হওয়ার পর একটু পরই নিচে "সোহানী" নাম ভেসে উঠবে
+      nameReveal.classList.remove("visible");
+      setTimeout(() => {
+        nameReveal.classList.add("visible");
+      }, 250);
+    }
+
+    function render() {
+      const isPlaying = !audioPlayer.paused && !audioPlayer.ended;
+      time += isPlaying ? 0.065 : 0.04;
+
+      ctx.fillStyle = "#05060a";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (pixelData && cols > 0 && rows > 0) {
+        const stepX = canvas.width / cols;
+        const stepY = canvas.height / rows;
+        const beatBoost = isPlaying ? Math.sin(time * 2.4) * 0.14 + 0.14 : 0;
+        const fontSize = Math.max(7, Math.floor(Math.min(stepX, stepY) * (1.12 + beatBoost)));
+
+        ctx.font = `bold ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const idx = (r * cols + c) * 4;
+            const red = pixelData[idx];
+            const green = pixelData[idx + 1];
+            const blue = pixelData[idx + 2];
+            const alpha = pixelData[idx + 3];
+
+            if (alpha < 20) continue;
+
+            const brightness = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+            const charIndex = Math.min(
+              CHARS.length - 1,
+              Math.floor((1 - brightness) * CHARS.length)
+            );
+            const ch = CHARS[charIndex];
+            if (ch === " ") continue;
+
+            let x = c * stepX + stepX / 2;
+            let y = r * stepY + stepY / 2;
+
+            if (motionEnabled) {
+              const amp = isPlaying ? 2.1 : 1.35;
+              x += Math.sin(time + r * 0.18 + c * 0.08) * amp;
+              y += Math.cos(time * 0.8 + c * 0.14) * (amp * 0.8);
+            }
+
+            const dx = x - pointer.x;
+            const dy = y - pointer.y;
+            const dist = Math.hypot(dx, dy);
+            const radius = 75;
+
+            if (pointer.active && dist < radius && dist > 0.1) {
+              const force = (radius - dist) / radius;
+              x += (dx / dist) * force * 14;
+              y += (dy / dist) * force * 14;
+            }
+
+            if (useColor) {
+              ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
+            } else {
+              const shade = Math.floor(brightness * 255);
+              ctx.fillStyle = `rgb(${shade}, ${shade}, ${shade})`;
+            }
+
+            ctx.fillText(ch, x, y);
+          }
+        }
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    function updatePointer(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      pointer.x = (clientX - rect.left) * scaleX;
+      pointer.y = (clientY - rect.top) * scaleY;
+      pointer.active = true;
+    }
+
+    canvas.addEventListener("mousemove", (e) => updatePointer(e.clientX, e.clientY));
+    canvas.addEventListener("mouseleave", () => {
+      pointer.active = false;
+    });
+
+    canvas.addEventListener(
+      "touchmove",
+      (e) => {
+        if (e.touches.length > 0) {
+          updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      },
+      { passive: true }
+    );
+    canvas.addEventListener("touchend", () => {
+      pointer.active = false;
+    });
+
+    imageInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        img.onload = () => prepareGrid();
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    audioInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      audioPlayer.src = url;
+      songLabel.textContent = `গান: ${file.name}`;
+      audioPlayer.play().catch(() => {});
+    });
+
+    toggleColorBtn.addEventListener("click", () => {
+      useColor = !useColor;
+    });
+
+    toggleWaveBtn.addEventListener("click", () => {
+      motionEnabled = !motionEnabled;
+    });
+
+    densityRange.addEventListener("input", () => {
+      cellSize = parseInt(densityRange.value, 10);
+      if (img.complete && img.naturalWidth > 0) {
+        prepareGrid();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (img.complete && img.naturalWidth > 0) {
+        prepareGrid();
+      }
+    });
+
+    loadSource(DEFAULT_IMAGE_SRC);
+    render();
+  </script>
+</body>
+</html>
